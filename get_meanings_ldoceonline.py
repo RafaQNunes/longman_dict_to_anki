@@ -1,24 +1,23 @@
-#!/usr/bin/env python
-# coding: utf-8
-
+# %% [markdown]
 # # Packages
 # ### Verify if all packages are OK
 
-# In[99]:
-
-
+# %%
 # Function to check and load libraries
-def import_and_check(library: str, sublibrary: str = '', librename: str = '', import_module: bool = False):
+def import_and_check(library: str, sublibrary: str = None, librename: str = None, import_module: bool = False):
+    """
+    
+    """
 
     # Organizing parameters
-    if librename != '': _librename = ' as ' + librename.strip()
+    if librename not in [None,'']: _librename = ' as ' + librename.strip()
     else: _librename = ''
     
-    if sublibrary == '': text_execution = f'import {library}{_librename}'
+    if sublibrary in [None,'']: text_execution = f'import {library}{_librename}'
     else: text_execution = f'from {library} import {sublibrary}{_librename}'
 
-    if librename != '': final = librename.strip()
-    elif sublibrary != '': final = sublibrary.strip()
+    if librename not in [None,'']: final = librename.strip()
+    elif sublibrary not in [None,'']: final = sublibrary.strip()
     else: final = library.strip()
     
     # Execute check
@@ -34,39 +33,45 @@ def import_and_check(library: str, sublibrary: str = '', librename: str = '', im
         print(f"Library {library} not is installed.")
         return False
 
-
-# In[100]:
-
-
+# %%
 # Check if a package is imported
 def is_package_imported(package_name):
     return package_name in sys.modules
 
-
-# In[101]:
-
-
+# %%
 if 'openai' in globals(): del openai # delete openai package if it's loaded
 
-# Load and check libraries
-if import_and_check('sys', import_module = True) and     import_and_check('os', import_module = True) and     import_and_check('time', import_module = True) and     import_and_check('requests', import_module = True) and     import_and_check('bs4','BeautifulSoup', import_module = True) and     import_and_check('json', import_module = True)         : print('All necessary packages were imported')
-else:
-    print('Not all packages were imported. Finish the application.')
+# Dict of libraries:
+dict_libraries = {
+    'sys':''
+    ,'os':''
+    ,'time':''
+    ,'requests':''
+    ,'bs4':['BeautifulSoup']
+    ,'json':''
+    }
+
+try:
+    import sys, os, time, requests, json
+    from bs4 import BeautifulSoup
+    import re
+    import urllib.request as urllib2
+    from deep_translator import GoogleTranslator
+    import openai
+    import eng_to_ipa
+    
+except Exception as e:
+    print(f"Some libraries are missing from installation. Error: {str(e)} ")
     time.sleep(5)
     exit()
 
-
-# In[102]:
-
-
+# %%
 print('\nStart the application for getting meanings from ldoceonline.com with Python. By Rafael de Queiroz Nunes.')
 
-
+# %% [markdown]
 # # Variables
 
-# In[103]:
-
-
+# %%
 ########################################
 ### Model variables
 
@@ -80,10 +85,7 @@ except FileNotFoundError:
     time.sleep(5)
     exit()
 
-
-# In[104]:
-
-
+# %%
 # Access the data
 try:
     language_to_translate = data_json['language_to_translate']
@@ -176,10 +178,7 @@ except TypeError as e:
     time.sleep(5)
     exit()
 
-
-# In[105]:
-
-
+# %%
 # Print data
 print('\nVariables from ldoceonline_params.json are loaded:\n')
 print('- Parameters imported:\n')
@@ -193,9 +192,10 @@ print('- images_per_noun: ',images_per_noun)
 print('- trans_examples_method: ',trans_examples_method)
 print('- words: ',words)
 
-
+# %% [markdown]
 # # Pre-definited variables
 
+# %% [markdown]
 # Fields of the table:
 # - **Word**: the word name with the number if there is duplicates;
 # - **Translation**: the translation of the field 'Word', considering the context of the field 'Meaning';
@@ -211,9 +211,7 @@ print('- words: ',words)
 # - **Tags**: the original language in upper case, and the Part of Speech in lower case. (Example: ENGLISH adjective).
 # 
 
-# In[106]:
-
-
+# %%
 #   WORDS TO DELETE FROM GRAMMAR KEYS
 list_gram_del = ['always','+','adverb/preposition','linking verb',']','[','linking verb']
 
@@ -223,14 +221,13 @@ columns_names = ['ID','word','word_url','Translation','POS','Phonetic_Transcript
 # COLUMNS NAMES
 log_columns_names = ['word','order_id','qtd_meanings','qtd_images','new_words_to_search']
 
-
+# %% [markdown]
 # # Functions
 
+# %% [markdown]
 # ### Open AI, chatgpt and dall-e functions
 
-# In[161]:
-
-
+# %%
 # Check OPEN AI API status
 def openai_api_status(module, send_ok_print: bool = True, send_error_print: bool = True):
     try:
@@ -241,10 +238,7 @@ def openai_api_status(module, send_ok_print: bool = True, send_error_print: bool
         if send_error_print: print(f"Error: {e}")
         return False
 
-
-# In[162]:
-
-
+# %%
 # Check and retry to check open ai status
 def openai_api_check_restart(module, send_ok_print: bool = True, send_error_print: bool = True):
     if not openai_api_status(module, send_ok_print, send_error_print): # First check
@@ -259,10 +253,7 @@ def openai_api_check_restart(module, send_ok_print: bool = True, send_error_prin
         if send_ok_print: print('Open AI API is OK.')
         return True
 
-
-# In[163]:
-
-
+# %%
 # Generate example phrases from word and definition
 def chatgpt_get_phrase_from_word(word: str, DEF: str = ''):
     if not openai_api_check_restart(openai, False, True): return '', 0, 0
@@ -304,10 +295,7 @@ def chatgpt_get_phrase_from_word(word: str, DEF: str = ''):
     # Return string, spent tokens and price of tokens   
     return return_string, tokens, price
 
-
-# In[164]:
-
-
+# %%
 # Generate word's translation from word, Part of speech, meaning and language to translate
 def chatgpt_translate_word_from_eng(word: str, POS: str, MEANING: str, language: str):
     if not openai_api_check_restart(openai, False, True): return '', 0, 0
@@ -349,10 +337,7 @@ def chatgpt_translate_word_from_eng(word: str, POS: str, MEANING: str, language:
     # Return string, spent tokens and price of tokens   
     return return_string, tokens, price
 
-
-# In[165]:
-
-
+# %%
 # Generate word's translation from word, Part of speech, meaning and language to translate
 def chatgpt_translate_phrase_from_eng(phrase: str, language: str):
     if not openai_api_check_restart(openai, False, True): return '', 0, 0
@@ -394,12 +379,10 @@ def chatgpt_translate_phrase_from_eng(phrase: str, language: str):
     # Return string, spent tokens and price of tokens   
     return return_string, tokens, price 
 
-
+# %% [markdown]
 # ### Auxiliary functions
 
-# In[107]:
-
-
+# %%
 # Clean repetitive words from string
 def unique_words_in_string(input_string):
     cleaned_words = []
@@ -407,19 +390,13 @@ def unique_words_in_string(input_string):
         if word not in cleaned_words: cleaned_words.append(word)
     return ' '.join(cleaned_words)
 
-
-# In[108]:
-
-
+# %%
 # Mark duplicated values from list
 def list_mark_duplicates(list: list):
     if not str(type(list)).replace("<class '","").replace("'>","") == 'list': return # Check if it''s a list
     else: return [True if v in list[:i] else False for i, v in enumerate(list)] # Returning
 
-
-# In[109]:
-
-
+# %%
 # Return random values from string
 def get_random_values(my_list: list, num_values: int):
 
@@ -444,10 +421,7 @@ def get_random_values(my_list: list, num_values: int):
 
     return [my_list[index] for index in indices]
 
-
-# In[110]:
-
-
+# %%
 # Export list to csv
 def export_to_csv(data, filename):
     with open(filename, 'w', encoding='utf-8') as file:
@@ -455,26 +429,17 @@ def export_to_csv(data, filename):
             line = ';'.join('"'+str(value)+'"' for value in row)
             file.write(line + '\n')
 
-
-# In[111]:
-
-
+# %%
 # Remove special characters
 def remove_special_characters(string):
     return ''.join([char if ((char.isalnum()) or char == ' ') else '' for char in string])
 
-
-# In[112]:
-
-
+# %%
 # Remove excessive spaces on a string
 def remove_excessive_spaces(string : str):
     return ' '.join(string.strip().split())
 
-
-# In[113]:
-
-
+# %%
 # Get formatted time
 def get_complete_datetime():
     current_time = time.localtime()
@@ -488,10 +453,7 @@ def get_complete_datetime():
     
     return f"{month} {day}{ordinal_suffix}, {year}, {hour}:{minute}"
 
-
-# In[114]:
-
-
+# %%
 # Replace special characters
 def replace_special_characters(string : str, replacement : str = ''):
     return ''.join([char if ((char.isalnum()) or char == ' ') else replacement for char in string])
@@ -500,12 +462,10 @@ def replace_special_characters(string : str, replacement : str = ''):
     # translation_table = str.maketrans(special_characters, replacement * len(special_characters))
     # return text.translate(translation_table)
 
-
+# %% [markdown]
 # ### Main functions (execution, web scrapping etc.)
 
-# In[115]:
-
-
+# %%
 #############################################################################
 # FUNCTION: Create the link of the word
 def meanings_word_ldoceonline(word, url):
@@ -836,10 +796,7 @@ def meanings_word_ldoceonline(word, url):
 
     return list_meaning, [list_return_words, list_return_urls], total_chatgpt_token, total_chatgpt_price
 
-
-# In[116]:
-
-
+# %%
 #############################################################################
 # FUNCTION: GET IMAGES FROM GOOGLE BY WORD
 
@@ -873,10 +830,7 @@ def get_google_images(query: str, img_name: str, images_limit: int):
 
     return
 
-
-# In[117]:
-
-
+# %%
 #############################################################################
 # FUNCTION: LOOP TO GET COMPLETE DEFINITION FROM LONGMAN DICTIONARY
 def list_word_ldoceonline(list_words):
@@ -964,84 +918,64 @@ def list_word_ldoceonline(list_words):
     # Finish the function returning the list
     return list_all_meaning, log_list
 
-
+# %% [markdown]
 # # Apply parameters
 
-# In[118]:
-
-
+# %%
 print('\n###################################################################')
 print('Import modules according with the parameters:\n')
 
-
-# In[119]:
-
-
+# %%
 #### PARAMETER: flag_fill_phonetic_transc -> global_phonetic_transc
 global_phonetic_transc = False
 text_warning = "\nNo empty phonetic transcription from Longman Dictionary won't be filled."
 if flag_fill_phonetic_transc:
-    if import_and_check('eng_to_ipa', import_module = True):
-        global_phonetic_transc = True
-        text_warning = "\neng_to_ipa module will be used to fill empty phonetic transcriptions fields."
+    global_phonetic_transc = True
+    text_warning = "\neng_to_ipa module will be used to fill empty phonetic transcriptions fields."
 
 print(text_warning)
 
-
-# In[120]:
-
-
+# %%
 #### PARAMETER: flag_use_chatgpt, openai_api -> global_apply_chatgpt
 global_apply_chatgpt = False
 text_warning = '\nopenai module won\'t be used on this execution.'
 if flag_use_chatgpt:
-    if import_and_check('openai', import_module = True):
-        openai.api_key = openai_api_key # Use chatgpt api key
-        if openai_api_check_restart(openai): # Check if chatgpt is working
-            global_apply_chatgpt = True
-            text_warning = '\nopenai module will be used for Chat GPT applications.'
+    openai.api_key = openai_api_key # Use chatgpt api key
+    if openai_api_check_restart(openai): # Check if chatgpt is working
+        global_apply_chatgpt = True
+        text_warning = '\nopenai module will be used for Chat GPT applications.'
 
 print(text_warning)
 
-
-# In[121]:
-
-
+# %%
 #### PARAMETER: language_to_translate -> global_apply_trans, global_lang_simple, global_lang_compl, langs_dict
 # Load supported languages pack
 global_apply_trans = False
 global_lang_simple, global_lang_compl = '', ''
 text_warning = "\nGoogleTranslator (from deep_translator module) will not be used on this execution."
 if not language_to_translate in [None,'']:
-    if import_and_check('deep_translator','GoogleTranslator', import_module = True):
-        global_apply_trans = True
-        text_warning = "\nGoogleTranslator (from deep_translator module) will be used on this execution."
+    global_apply_trans = True
+    text_warning = "\nGoogleTranslator (from deep_translator module) will be used on this execution."
 
-        # List of valid languages
-        langs_dict = GoogleTranslator().get_supported_languages(as_dict=True)
+    # List of valid languages
+    langs_dict = GoogleTranslator().get_supported_languages(as_dict=True)
 
-        # Confirm language configured
-        if language_to_translate not in langs_dict.values(): global_lang_simple = 'pt'
-        else: global_lang_simple = language_to_translate
+    # Confirm language configured
+    if language_to_translate not in langs_dict.values(): global_lang_simple = 'pt'
+    else: global_lang_simple = language_to_translate
 
-        # Get complete language name
-        for key, val in langs_dict.items():
-            if val == global_lang_simple:
-                global_lang_compl = key.strip()
-                break
+    # Get complete language name
+    for key, val in langs_dict.items():
+        if val == global_lang_simple:
+            global_lang_compl = key.strip()
+            break
 
 print(text_warning)
 
-
-# In[129]:
-
-
+# %%
 GoogleTranslator().get_supported_languages(as_dict=True).values()
 
-
-# In[122]:
-
-
+# %%
 #### PARAMETER: trans_word_method -> global_tword
 if (not trans_word_method in ['chatgpt','gtrans']) or (global_apply_trans == False): global_tword = ''
 elif trans_word_method == 'chatgpt' and global_apply_chatgpt: global_tword = trans_word_method
@@ -1050,10 +984,7 @@ else: global_tword = ''
 
 print('\n' + ('Words will be translated by ChatGPT' if global_tword == 'chatgpt' else 'Words will be translated by Google Translation (not recommended)' if global_tword == 'gtrans' else 'Words won\'t be translated.'))
 
-
-# In[123]:
-
-
+# %%
 #### PARAMETER: trans_examples_method -> global_texamp
 if (not trans_examples_method in ['chatgpt','gtrans']) or (global_apply_trans == False): global_texamp = ''
 elif trans_examples_method == 'chatgpt' and global_apply_chatgpt: global_texamp = trans_examples_method
@@ -1062,47 +993,29 @@ else: global_texamp = ''
 
 print('\n' + ('Examples will be translated by ChatGPT' if global_texamp == 'chatgpt' else 'Examples will be translated by Google Translation (not recommended)' if global_texamp == 'gtrans' else 'Examples won\'t be translated.'))
 
-
-# In[124]:
-
-
+# %%
 #### PARAMETER: fill_examples_chatgpt -> global_fexamp_gpt
 if (not fill_examples_chatgpt in ['phrases','all']) or (global_apply_chatgpt == False): global_fexamp_gpt = ''
 else: global_fexamp_gpt = fill_examples_chatgpt
 
 print('\n' + ('Just empty initial phrases (example 1) will be filled by Chat GPT' if global_fexamp_gpt == 'phrases' else 'All empty examples will be filled by Chat GPT' if global_fexamp_gpt == 'all' else 'Examples won\'t be filled if empty.'))
 
-
-# In[125]:
-
-
+# %%
 #### PARAMETER: images_per_noun -> global_images
 text_warning = "\nImages will not be generated per word."
 global_images = 0
 if images_per_noun > 0:
-     if import_and_check('urllib.request', librename = 'urllib2', import_module = False) and         import_and_check('re', import_module = False):
-            
-            # Import packages for images
-            import re
-            import urllib.request as urllib2
-            print('re and urllib2 were imported.')
 
-            # Update status
-            global_images = images_per_noun
-            text_warning = '\n' + str(images_per_noun) + " images will be generated per word."
+    # Update status
+    global_images = images_per_noun
+    text_warning = '\n' + str(images_per_noun) + " images will be generated per word."
 
 print(text_warning)
 
-
-# In[126]:
-
-
+# %%
 #print(global_phonetic_transc, global_apply_chatgpt, global_apply_trans, global_lang_simple, global_lang_compl, global_tword, global_texamp, global_fexamp_gpt)
 
-
-# In[127]:
-
-
+# %%
 global_credits = 'Word definitions, meanings, and example sentences sourced from ldoceonline.com, by Pearson'
 if (global_tword == 'chatgpt') or (global_texamp == 'chatgpt') or (global_fexamp_gpt in ['phrases','all']): 
     global_credits += ';\nadditional information and translation provided by ChatGPT, by OpenAI'
@@ -1114,36 +1027,28 @@ global_credits += '\nWord were taken at ' + get_complete_datetime() + '.'
 
 print('\nCredits:\n' + global_credits + '\n')
 
-
+# %% [markdown]
 # # Applying model
 
+# %% [markdown]
 # ### Input words to translate
 
-# In[187]:
-
-
+# %%
 print('\n\n###################################################################')
 
-
+# %% [markdown]
 # ###  Execute function
 
-# In[188]:
-
-
+# %%
 list_ex, log = list_word_ldoceonline(words)
 
-
-# In[189]:
-
-
+# %%
 print('\n\n###################################################################')
 
-
+# %% [markdown]
 # ### Export results
 
-# In[190]:
-
-
+# %%
 file_datetime = time.strftime("%Y%m%d_%H%M%S", time.localtime(int(time.time())))
 
 # Export meanings
@@ -1169,4 +1074,5 @@ else:
     print('The log file ' + "words_" + "log_" + file_datetime + "_" + str(i).zfill(2) + ".csv" + ' was created from the inputed words.')
           
 time.sleep(10)
+
 
