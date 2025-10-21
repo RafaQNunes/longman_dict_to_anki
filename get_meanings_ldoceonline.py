@@ -2,54 +2,7 @@
 # # Packages
 # ### Verify if all packages are OK
 
-# %%
-# Function to check and load libraries
-def import_and_check(library: str, sublibrary: str = None, librename: str = None, import_module: bool = False):
-    """
-    
-    """
-
-    # Organizing parameters
-    if librename not in [None,'']: _librename = ' as ' + librename.strip()
-    else: _librename = ''
-    
-    if sublibrary in [None,'']: text_execution = f'import {library}{_librename}'
-    else: text_execution = f'from {library} import {sublibrary}{_librename}'
-
-    if librename not in [None,'']: final = librename.strip()
-    elif sublibrary not in [None,'']: final = sublibrary.strip()
-    else: final = library.strip()
-    
-    # Execute check
-    try:
-        exec(text_execution) # Import the module just inside the function
-        if import_module:
-            exec(f'globals()[final] = {final}') # Move parameter to use if import_module == True
-            print(f"Library {library} is installed and imported.")
-        else:
-            print(f"Library {library} is installed, but it is not imported.")
-        return True
-    except ImportError:
-        print(f"Library {library} not is installed.")
-        return False
-
-# %%
-# Check if a package is imported
-def is_package_imported(package_name):
-    return package_name in sys.modules
-
-# %%
-if 'openai' in globals(): del openai # delete openai package if it's loaded
-
-# Dict of libraries:
-dict_libraries = {
-    'sys':''
-    ,'os':''
-    ,'time':''
-    ,'requests':''
-    ,'bs4':['BeautifulSoup']
-    ,'json':''
-    }
+globals().pop('openai', None)  # delete openai package if it's loaded
 
 try:
     import sys, os, time, requests, json
@@ -66,6 +19,7 @@ except Exception as e:
     exit()
 
 # %%
+# Starting the script
 print('\nStart the application for getting meanings from ldoceonline.com with Python. By Rafael de Queiroz Nunes.')
 
 # %% [markdown]
@@ -76,7 +30,7 @@ print('\nStart the application for getting meanings from ldoceonline.com with Py
 ### Model variables
 
 # Open the JSON file
-if 'data_json' in globals(): del data_json # delete openai package if it's loaded
+globals().pop('data_json', None)  # delete data_json variable if it's loaded
 try:
     with open('ldoceonline_params.json', 'r') as file_json:
         data_json = json.load(file_json)
@@ -88,43 +42,44 @@ except FileNotFoundError:
 # %%
 # Access the data
 try:
-    language_to_translate = data_json['language_to_translate']
+    # Use .get to avoid KeyError; validate with isinstance
+    language_to_translate = data_json.get('language_to_translate')
 
-    if type(language_to_translate) != str:
-        raise TypeError("Key 'language_to_translate' is not in correct type 'str'.")
+    if not (language_to_translate is None or isinstance(language_to_translate, str)):
+        raise TypeError("Key 'language_to_translate' is not in correct type 'str' or None.")
     # Language to translate. If None, you won't translate anything.
     # If you translate, it's a must to load GoogleTranslator frfom deep_translation module
     # Standard: None
 
 
-    flag_use_chatgpt = data_json['flag_use_chatgpt']
+    flag_use_chatgpt = data_json.get('flag_use_chatgpt')
 
-    if type(flag_use_chatgpt) != bool:
+    if not isinstance(flag_use_chatgpt, bool):
         raise TypeError("Key 'flag_use_chatgpt' is not in correct type 'bool'.")
     # Do you want to use chatgpt application?
     # Standard: False
 
 
-    openai_api_key = data_json['openai_api_key']
+    openai_api_key = data_json.get('openai_api_key', '')
 
-    if type(openai_api_key) != str:
-        raise TypeError("Key 'openai_api_key' is not in correct type 'str'.")
+    if type(openai_api_key) != str or openai_api_key == '':
+        raise TypeError("Key 'openai_api_key' is not in correct type 'str' or don't have a value.")
     # Open AI API key to use chatgpt generate ai.
     # Standard: ''
 
 
-    flag_fill_phonetic_transc = data_json['flag_fill_phonetic_transc']
+    flag_fill_phonetic_transc = data_json.get('flag_fill_phonetic_transc')
 
-    if type(flag_fill_phonetic_transc) != bool:
+    if not isinstance(flag_fill_phonetic_transc, bool):
         raise TypeError("Key 'flag_fill_phonetic_transc' is not in correct type 'bool'.")
     # If you fill the non-found phonetic transcriptions with eng_to_ipa package
     # Standard: False
 
 
-    trans_word_method = data_json['trans_word_method']
+    trans_word_method = data_json.get('trans_word_method')
 
-    if type(trans_word_method) != str:
-        raise TypeError("Key 'trans_word_method' is not in correct type 'str'.")
+    if type(trans_word_method) != str or trans_word_method == '':
+        raise TypeError("Key 'trans_word_method' is not in correct type 'str' or don't have a value.")
     # Parameters for translating examples
     # None: don't translate;
     # 'chatgpt': use chatgpt (don't recommended, translator is enought. 'flag_use_chatgpt = True' is a must.);
@@ -132,10 +87,10 @@ try:
     # Standard: 'gtrans'
 
 
-    fill_examples_chatgpt = data_json['fill_examples_chatgpt']
+    fill_examples_chatgpt = data_json.get('fill_examples_chatgpt')
 
-    if type(fill_examples_chatgpt) != str:
-        raise TypeError("Key 'fill_examples_chatgpt' is not in correct type 'str'.")
+    if type(fill_examples_chatgpt) != str or fill_examples_chatgpt == '':
+        raise TypeError("Key 'fill_examples_chatgpt' is not in correct type 'str' or don't have a value.")
     # Parameters for filling examples that was not found on Longman Dictionary
     # 'phrases': you fill the phrase fill with one example with chatgpt if there is no other tool to use ('flag_use_chatgpt = True' is a must.;
     # 'all': fill all examples fields with chat-gpt if necessary;
@@ -143,10 +98,10 @@ try:
     # Standard: None
 
 
-    trans_examples_method = data_json['trans_examples_method']
+    trans_examples_method = data_json.get('trans_examples_method')
 
-    if type(fill_examples_chatgpt) != str:
-        raise TypeError("Key 'fill_examples_chatgpt' is not in correct type 'str'.")
+    if not (trans_examples_method is None or isinstance(trans_examples_method, str)):
+        raise TypeError("Key 'trans_examples_method' is not in correct type 'str' or None.")
     # Parameters to translate words inserted
     # None: don't translate;
     # 'chatgpt': use chatgpt (recommended, but it spends tokens. 'flag_use_chatgpt = True' is a must.);
@@ -154,17 +109,17 @@ try:
     # Standard: None
 
 
-    images_per_noun = data_json['images_per_noun']
+    images_per_noun = data_json.get('images_per_noun', 0)
 
-    if (type(images_per_noun) != int):
+    if not isinstance(images_per_noun, int):
         raise TypeError("Key 'images_per_noun' is not in correct type 'int'.")
     # Words to find the meaning
     # It should be a list (of strings) or a string
 
 
-    words = data_json['words']
+    words = data_json.get('words')
 
-    if (type(words) != list) and (type(words) != str):
+    if not (isinstance(words, list) or isinstance(words, str)):
         raise TypeError("Key 'words' is not in correct type 'str' or 'list of strings'.")
     # Words to find the meaning
     # It should be a list (of strings) or a string
@@ -830,6 +785,7 @@ def get_google_images(query: str, img_name: str, images_limit: int):
 
     return
 
+
 # %%
 #############################################################################
 # FUNCTION: LOOP TO GET COMPLETE DEFINITION FROM LONGMAN DICTIONARY
@@ -1051,6 +1007,7 @@ print('\n\n###################################################################')
 # %%
 file_datetime = time.strftime("%Y%m%d_%H%M%S", time.localtime(int(time.time())))
 
+# %%
 # Export meanings
 if not os.path.exists("words_" + file_datetime + ".csv"):    
     export_to_csv([columns_names] + list_ex, "words_" + file_datetime + ".csv")
@@ -1062,6 +1019,7 @@ else:
     export_to_csv([columns_names] + list_ex, "words_" + file_datetime + "_" + str(i).zfill(2) + ".csv")
     print('The log file ' + "words_" + "words_" + file_datetime + "_" + str(i).zfill(2) + ".csv" + ' was created from the inputed words.')
 
+# %%
 # Export log
 if not os.path.exists("words_" + file_datetime + ".csv"):    
     export_to_csv([log_columns_names] + log, "log_" + file_datetime + ".csv")

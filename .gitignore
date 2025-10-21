@@ -1,5 +1,10 @@
+# Ignore ldoceonline_params.json
 ldoceonline_params.json
+
+# Ignore folders
 Anki Models/
 Output Examples Files/
 ldoceonline_images/
+
+# Ignore all .log files
 *.log
