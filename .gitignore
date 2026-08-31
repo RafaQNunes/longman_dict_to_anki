@@ -8,3 +8,12 @@ ldoceonline_images/
 
 # Ignore all .log files
 *.log
+
+# Ignore generated export files in root
+/words_*.csv
+/log_*.csv
+
+# Python cache & testing artifacts
+__pycache__/
+*.py[cod]
+.pytest_cache/

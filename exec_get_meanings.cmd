@@ -1,1 +1,1 @@
-python get_meanings_ldoceonline.py
+python main.py

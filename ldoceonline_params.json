@@ -3,11 +3,13 @@
   "flag_use_chatgpt": false,
   "openai_api_key": "your_openai_api_key",
   "flag_fill_phonetic_transc": true,
-  "trans_word_method": "chatgpt",
+  "trans_word_method": "gtrans",
   "fill_examples_chatgpt": "phrases",
   "trans_examples_method": "gtrans",
   "images_per_noun": 5,
   "words": [
-    "accent","lie","eat"
+    "accent",
+    "lie",
+    "eat"
   ]
 }
