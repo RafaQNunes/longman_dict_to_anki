@@ -1,6 +1,6 @@
 ---
 name: anki-card-builder
-description >-
+description:
   Guide for formatting, validating, and building Anki cards, CSV exports,
   and Anki APKG models from derived data.
 ---
