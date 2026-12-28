@@ -2,7 +2,9 @@
 This a python script for web scraping on Longman Dictionary Online (https://www.ldoceonline.com/), and extract all meanings and examples that is possible based on a listed parameters and words on a json file. It uses another AI tools, such as Google Translator and ChatGPT, for complement content.
 
 # How to execute:
-- On Windows, execute the file 'exec_get_meanings.cmd', checking the files 'ldoceonline_params.json' and 'get_meanings_ldoceonline.py' are disposal.
+- Configure your desired words and options in `ldoceonline_params.json`.
+- Run via `uv run longman-to-anki`, `python main.py`, or on Windows `exec_get_meanings.cmd`.
+- Optional CLI flags: `--config`, `--output-dir`, `--cache-dir`, `--no-cache`, `--follow-cross-references`, `--dry-run`, `--log-level`.
 
 # Required python modules:
 - sys;

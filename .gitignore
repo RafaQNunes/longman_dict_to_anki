@@ -1,19 +1,26 @@
-# Ignore ldoceonline_params.json
+# Local runtime configuration & secrets
 ldoceonline_params.json
+.env
+.env.*
+.auth/
 
-# Ignore folders
+# Reference & generated media/data folders
 Anki Models/
 Output Examples Files/
 ldoceonline_images/
+data/raw/
 
-# Ignore all .log files
+# Logs & generated root CSV exports
 *.log
-
-# Ignore generated export files in root
 /words_*.csv
 /log_*.csv
 
-# Python cache & testing artifacts
+# Python environments, build, lint & test caches
+.venv/
 __pycache__/
 *.py[cod]
+*.egg-info/
+dist/
+build/
 .pytest_cache/
+.ruff_cache/

@@ -1,0 +1,37 @@
+[project]
+name = "longman-to-anki"
+version = "1.1.0"
+description = "Scrape Longman Dictionary Online (LDOCE) entries and export Anki-ready flashcards."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "beautifulsoup4>=4.12",
+    "deep-translator>=1.11",
+    "eng-to-ipa>=0.0.2",
+    "httpx>=0.27",
+    "openai>=1.0",
+]
+
+[project.scripts]
+longman-to-anki = "longman_to_anki.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/longman_to_anki"]
+
+[dependency-groups]
+dev = [
+    "pytest>=9",
+    "ruff",
+    "ty",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+markers = [
+    "integration: live network tests against external services",
+]
